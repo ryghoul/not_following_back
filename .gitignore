@@ -1,0 +1,5 @@
+# Instagram exports and results contain personal data
+*.zip
+*.json
+*.txt
+__pycache__/
