@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Not Following Back</title>
+<meta name="description" content="See who you follow on Instagram that doesn't follow you back. Runs in your browser: your data never leaves your device.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👀</text></svg>">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f5f2;
+    --surface: #ffffff;
+    --surface-2: #f0efeb;
+    --text: #1c1b19;
+    --muted: #6b6862;
+    --border: #e2e0da;
+    --accent: #5b4bdb;
+    --accent-text: #ffffff;
+    --accent-soft: #ecebfb;
+    --warn-bg: #fff6e0;
+    --warn-border: #f0d48a;
+    --warn-text: #6b4e00;
+    --error-bg: #fdecec;
+    --error-border: #f1b4b4;
+    --error-text: #8a1c1c;
+    --ok: #1f7a4d;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #141413;
+      --surface: #1d1c1a;
+      --surface-2: #262522;
+      --text: #f0eee9;
+      --muted: #a19d95;
+      --border: #34322e;
+      --accent: #8f83f0;
+      --accent-text: #15131f;
+      --accent-soft: #27244a;
+      --warn-bg: #2e2712;
+      --warn-border: #5e4d1c;
+      --warn-text: #f1d58c;
+      --error-bg: #331a1a;
+      --error-border: #6a2c2c;
+      --error-text: #f4b3b3;
+      --ok: #5fcf97;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: 0 16px;
+  }
+  main { max-width: 680px; margin: 0 auto; padding-block: 48px 32px; }
+  h1 { font-size: clamp(1.9rem, 5vw, 2.4rem); line-height: 1.15; margin: 0 0 8px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.05rem; margin: 0; }
+  p { margin: 0 0 12px; }
+  a { color: var(--accent); }
+  .lede { color: var(--muted); font-size: 1.05rem; margin-bottom: 16px; }
+  .privacy {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 0.85rem; color: var(--ok);
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 999px; margin-bottom: 32px;
+  }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
+  }
+  .step-num {
+    display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none;
+    border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+    font-weight: 700; font-size: 0.85rem;
+  }
+  .step-head { display: flex; align-items: center; gap: 10px; }
+
+  /* Instructions */
+  details summary {
+    cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px;
+  }
+  details summary::-webkit-details-marker { display: none; }
+  details summary .chev { margin-left: auto; color: var(--muted); transition: transform .2s; }
+  details[open] summary .chev { transform: rotate(90deg); }
+  details .body { margin-top: 16px; }
+  ol.steps { margin: 0 0 16px; padding-left: 22px; }
+  ol.steps li { margin-bottom: 6px; }
+  .must {
+    background: var(--accent-soft); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px;
+  }
+  .must strong { color: var(--text); }
+  .must ul { margin: 6px 0 0; padding-left: 20px; }
+  .hint { color: var(--muted); font-size: 0.9rem; }
+  kbd {
+    font: inherit; font-weight: 600; background: var(--surface-2);
+    border: 1px solid var(--border); border-radius: 6px; padding: 0 6px;
+  }
+
+  /* Drop zone */
+  .drop {
+    margin-top: 14px; border: 2px dashed var(--border); border-radius: 12px;
+    padding: 32px 16px; text-align: center; cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .drop:hover, .drop:focus-visible, .drop.over { border-color: var(--accent); background: var(--accent-soft); outline: none; }
+  .drop .big { font-weight: 600; font-size: 1.05rem; margin-bottom: 4px; }
+  .drop .small { color: var(--muted); font-size: 0.9rem; }
+  .linkish {
+    background: none; border: none; padding: 0; font: inherit; color: var(--accent);
+    text-decoration: underline; cursor: pointer;
+  }
+  .alt { text-align: center; margin-top: 10px; font-size: 0.9rem; color: var(--muted); }
+
+  .banner { border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; border: 1px solid; }
+  .banner.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
+  .banner.error { background: var(--error-bg); border-color: var(--error-border); color: var(--error-text); }
+  .banner p:last-child { margin: 0; }
+
+  /* Results */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+  .stat .n { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .stat .l { color: var(--muted); font-size: 0.85rem; }
+  .stat.hl { border-color: var(--accent); }
+  .stat.hl .n { color: var(--accent); }
+
+  .tabs { display: flex; gap: 6px; background: var(--surface-2); padding: 4px; border-radius: 10px; margin-bottom: 12px; }
+  .tab {
+    flex: 1; border: none; background: none; color: var(--muted); font: inherit; font-weight: 600;
+    padding: 8px 10px; border-radius: 7px; cursor: pointer;
+  }
+  .tab[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .tab .c { font-variant-numeric: tabular-nums; opacity: .7; font-weight: 500; }
+
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .search {
+    flex: 1 1 200px; min-width: 0; font: inherit; color: var(--text);
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px;
+  }
+  .search:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .btn {
+    font: inherit; font-weight: 600; border-radius: 10px; padding: 9px 14px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+
+  .list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--border); }
+  .row:first-child { border-top: none; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%; flex: none; display: grid; place-items: center;
+    font-weight: 700; font-size: 0.9rem; color: var(--accent); background: var(--accent-soft); text-transform: uppercase;
+  }
+  .who { flex: 1; min-width: 0; }
+  .who .u { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .who .d { color: var(--muted); font-size: 0.82rem; }
+  .open { flex: none; font-weight: 600; font-size: 0.9rem; text-decoration: none; padding: 6px 10px; border-radius: 8px; }
+  .open:hover { background: var(--accent-soft); }
+  .empty { padding: 28px 14px; text-align: center; color: var(--muted); }
+  .more { display: block; width: 100%; margin-top: 10px; }
+  .toast { color: var(--ok); font-size: 0.9rem; align-self: center; }
+
+  footer { max-width: 680px; margin: 0 auto; padding-block: 24px 40px; color: var(--muted); font-size: 0.85rem; text-align: center; }
+
+  @media (max-width: 460px) {
+    main { padding-block: 28px 24px; }
+    .stat .n { font-size: 1.3rem; }
+    .stat { padding: 10px; }
+    .tab { font-size: 0.9rem; padding: 8px 6px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Not Following Back</h1>
+  <p class="lede">See who you follow on Instagram that doesn't follow you back, using the data export Instagram gives you.</p>
+  <div class="privacy">🔒 Runs entirely in your browser. Your file is never uploaded.</div>
+
+  <!-- Upload view -->
+  <section id="upload-view">
+    <div class="card">
+      <details id="howto">
+        <summary>
+          <span class="step-num">1</span>
+          <h2>Download your data from Instagram</h2>
+          <span class="chev">›</span>
+        </summary>
+        <div class="body">
+          <ol class="steps">
+            <li>In the Instagram app, go to your profile and tap <kbd>☰</kbd> in the top right.</li>
+            <li>Tap <strong>Accounts Center</strong>, then <strong>Your information and permissions</strong>.</li>
+            <li>Tap <strong>Download your information</strong>, then <strong>Download or transfer information</strong>.</li>
+            <li>Pick your Instagram account, then choose <strong>Some of your information</strong>.</li>
+            <li>Under <strong>Connections</strong>, tick only <strong>Followers and following</strong>.</li>
+            <li>Choose <strong>Download to device</strong>.</li>
+          </ol>
+          <div class="must">
+            <strong>Two settings matter:</strong>
+            <ul>
+              <li><strong>Date range: All time.</strong> Anything else leaves out older followers.</li>
+              <li><strong>Format: JSON.</strong> The default is HTML, which won't work here.</li>
+            </ul>
+          </div>
+          <p class="hint">Tap <strong>Create files</strong>. Instagram emails you when it's ready, usually within an hour. Then go back to <strong>Download your information</strong> and download the .zip. On a computer, start at <a href="https://accountscenter.instagram.com/info_and_permissions/" target="_blank" rel="noopener">accountscenter.instagram.com</a>.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="step-head">
+        <span class="step-num">2</span>
+        <h2>Drop in the .zip file</h2>
+      </div>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose your Instagram export file">
+        <div class="big">Drop your Instagram .zip here</div>
+        <div class="small">or click to choose it. No need to unzip.</div>
+      </div>
+      <div class="alt">Already unzipped it? <button class="linkish" id="pick-folder" type="button">Choose the folder instead</button></div>
+      <input type="file" id="file-input" accept=".zip,.json,application/zip,application/json" multiple hidden>
+      <input type="file" id="folder-input" webkitdirectory multiple hidden>
+    </div>
+
+    <div id="error" class="banner error" role="alert" hidden></div>
+    <p id="loading" class="hint" hidden>Reading your file…</p>
+  </section>
+
+  <!-- Results view -->
+  <section id="results-view" hidden>
+    <div id="warn" class="banner warn" hidden>
+      <p><strong>Your export looks incomplete.</strong> Your followers only go back about a year, so anyone who followed you before then will wrongly appear in this list. Request a new export with <strong>Date range: All time</strong>.</p>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="n" id="s-followers">0</div><div class="l">Followers</div></div>
+      <div class="stat"><div class="n" id="s-following">0</div><div class="l">Following</div></div>
+      <div class="stat hl"><div class="n" id="s-notback">0</div><div class="l">Don't follow back</div></div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tab-notback" aria-selected="true">Don't follow you back <span class="c" id="c-notback"></span></button>
+      <button class="tab" role="tab" id="tab-fans" aria-selected="false">You don't follow back <span class="c" id="c-fans"></span></button>
+    </div>
+
+    <div class="toolbar">
+      <input class="search" id="search" type="search" placeholder="Search usernames" aria-label="Search usernames">
+      <button class="btn" id="copy" type="button">Copy list</button>
+      <button class="btn" id="download" type="button">Download .txt</button>
+      <span class="toast" id="toast" hidden></span>
+    </div>
+
+    <ul class="list" id="list"></ul>
+    <button class="btn more" id="more" type="button" hidden>Show more</button>
+
+    <p class="hint" style="margin-top:16px">A few accounts may be deactivated or deleted. Instagram's export still lists them, but their profile won't open.</p>
+    <button class="btn primary" id="reset" type="button" style="margin-top:4px">Check another file</button>
+  </section>
+</main>
+
+<footer>
+  Not affiliated with Instagram or Meta. <a href="https://github.com/ryghoul/not_following_back" target="_blank" rel="noopener">View the source code</a>.
+</footer>
+
+<script src="core.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const PAGE = 200;
+  let result = null, tab = "notback", shown = PAGE;
+
+  const fileInput = $("file-input"), folderInput = $("folder-input"), drop = $("drop");
+
+  // Open the instructions by default on first visit to the page
+  $("howto").open = true;
+
+  drop.addEventListener("click", () => fileInput.click());
+  drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
+  $("pick-folder").addEventListener("click", () => folderInput.click());
+  fileInput.addEventListener("change", () => handle([...fileInput.files]));
+  folderInput.addEventListener("change", () => handle([...folderInput.files]));
+
+  ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", (e) => handle([...e.dataTransfer.files]));
+  // Stop the browser from opening a file dropped anywhere else on the page
+  window.addEventListener("dragover", (e) => e.preventDefault());
+  window.addEventListener("drop", (e) => e.preventDefault());
+
+  async function handle(files) {
+    if (!files.length) return;
+    $("error").hidden = true;
+    $("loading").hidden = false;
+    try {
+      if (typeof DecompressionStream === "undefined") {
+        throw new Error("Your browser is too old to read zip files. Please update it, or try Chrome, Edge, Firefox or Safari.");
+      }
+      result = await loadExport(files);
+      showResults();
+    } catch (err) {
+      $("error").textContent = err.message || String(err);
+      $("error").hidden = false;
+    } finally {
+      $("loading").hidden = true;
+      fileInput.value = ""; folderInput.value = "";
+    }
+  }
+
+  function showResults() {
+    $("s-followers").textContent = result.followersCount.toLocaleString();
+    $("s-following").textContent = result.followingCount.toLocaleString();
+    $("s-notback").textContent = result.notFollowingBack.length.toLocaleString();
+    $("c-notback").textContent = result.notFollowingBack.length.toLocaleString();
+    $("c-fans").textContent = result.fans.length.toLocaleString();
+    $("warn").hidden = !result.possiblyIncomplete;
+    $("upload-view").hidden = true;
+    $("results-view").hidden = false;
+    $("search").value = "";
+    setTab("notback");
+    window.scrollTo(0, 0);
+  }
+
+  function currentList() {
+    const q = $("search").value.trim().toLowerCase().replace(/^@/, "");
+    const list = tab === "notback" ? result.notFollowingBack : result.fans;
+    return q ? list.filter((x) => x.username.includes(q)) : list;
+  }
+
+  const fmtDate = (ts) => new Date(ts * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+
+  function render() {
+    const list = currentList(), ul = $("list");
+    ul.replaceChildren();
+    if (!list.length) {
+      const li = document.createElement("li");
+      li.className = "empty";
+      li.textContent = $("search").value ? "No usernames match your search." : "Nobody here. Nice!";
+      ul.append(li);
+    }
+    for (const { username, timestamp } of list.slice(0, shown)) {
+      const li = document.createElement("li"); li.className = "row";
+      const av = document.createElement("div"); av.className = "avatar"; av.textContent = username.replace(/[^a-z0-9]/i, "")[0] || "?";
+      const who = document.createElement("div"); who.className = "who";
+      const u = document.createElement("div"); u.className = "u"; u.textContent = username;
+      who.append(u);
+      if (timestamp) {
+        const d = document.createElement("div"); d.className = "d";
+        d.textContent = (tab === "notback" ? "You followed them " : "Followed you ") + fmtDate(timestamp);
+        who.append(d);
+      }
+      const a = document.createElement("a"); a.className = "open";
+      a.href = "https://www.instagram.com/" + encodeURIComponent(username) + "/";
+      a.target = "_blank"; a.rel = "noopener"; a.textContent = "Open ↗";
+      li.append(av, who, a);
+      ul.append(li);
+    }
+    $("more").hidden = list.length <= shown;
+    $("more").textContent = `Show more (${(list.length - shown).toLocaleString()} left)`;
+  }
+
+  function setTab(t) {
+    tab = t; shown = PAGE;
+    $("tab-notback").setAttribute("aria-selected", t === "notback");
+    $("tab-fans").setAttribute("aria-selected", t === "fans");
+    render();
+  }
+
+  $("tab-notback").addEventListener("click", () => setTab("notback"));
+  $("tab-fans").addEventListener("click", () => setTab("fans"));
+  $("search").addEventListener("input", () => { shown = PAGE; render(); });
+  $("more").addEventListener("click", () => { shown += PAGE; render(); });
+  $("reset").addEventListener("click", () => {
+    result = null;
+    $("results-view").hidden = true;
+    $("upload-view").hidden = false;
+    $("howto").open = false;
+  });
+
+  function listText() {
+    const title = tab === "notback" ? "Don't follow you back" : "You don't follow back";
+    const lines = currentList().map((x) => `${x.username}\thttps://www.instagram.com/${x.username}/`);
+    return `${title} (${lines.length})\n\n${lines.join("\n")}\n`;
+  }
+
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast.timer); toast.timer = setTimeout(() => (t.hidden = true), 2000);
+  }
+
+  $("copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(listText()); toast("Copied!"); }
+    catch { toast("Couldn't copy. Try Download instead."); }
+  });
+
+  $("download").addEventListener("click", () => {
+    const url = URL.createObjectURL(new Blob([listText()], { type: "text/plain" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = tab === "notback" ? "not_following_back.txt" : "you_dont_follow_back.txt";
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+})();
+</script>
+</body>
+</html>

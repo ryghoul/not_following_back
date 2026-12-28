@@ -4,6 +4,14 @@ A small Python script that reads your Instagram data export and lists the accoun
 
 It runs entirely on your own computer. It doesn't log in to Instagram, and it doesn't need your password or any API access.
 
+## Easiest way: use the website
+
+**👉 [ryghoul.github.io/not_following_back](https://ryghoul.github.io/not_following_back/)**
+
+Download your data from Instagram (see [Step 1](#step-1-request-your-data-from-instagram) below), then drop the `.zip` onto the page. You don't need to install anything. The file is read in your browser and never uploaded. You can check this in [`index.html`](index.html) and [`core.js`](core.js).
+
+The rest of this README covers the Python version, for anyone who prefers to run it from a terminal.
+
 ## Requirements
 
 - Python 3.10 or newer
